@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handwerkerschmiede – Der Notfallgenerator fürs Handwerk</title>
+<style>
+  :root {
+    --bg: #0e1621;
+    --panel: #16212f;
+    --panel-2: #1d2b3d;
+    --line: #2e4057;
+    --text: #eef3f8;
+    --muted: #a3b2c3;
+    --ember: #ffc400;
+    --gold: #6fb8ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(ellipse at 50% 110%, rgba(255,196,0,.25), transparent 60%),
+      var(--bg);
+    line-height: 1.5;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 64px; }
+
+  header { text-align: center; margin-bottom: 36px; }
+  .badge {
+    display: inline-block;
+    font-size: .8rem; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--gold);
+    border: 1px solid rgba(111,184,255,.4);
+    border-radius: 999px; padding: 4px 14px; margin-bottom: 14px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    letter-spacing: -.02em;
+    background: linear-gradient(90deg, var(--gold), var(--ember));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .subtitle { color: var(--muted); margin: 8px 0 0; font-size: 1.1rem; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 26px;
+    margin-bottom: 20px;
+  }
+  .step {
+    font-size: .8rem; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--ember); font-weight: 700; margin: 0 0 4px;
+  }
+  h2 { margin: 0 0 16px; font-size: 1.25rem; }
+
+  /* Auswahl-Knöpfe */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    font: inherit; color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 999px; padding: 8px 16px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .chip:hover { border-color: var(--ember); }
+  .chip[aria-pressed="true"] {
+    background: var(--ember); border-color: var(--ember); color: #1b120a; font-weight: 600;
+  }
+
+  /* Regler */
+  .slider + .slider { margin-top: 26px; }
+  .slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .slider-head label { font-weight: 600; }
+  .slider-value { color: var(--gold); font-weight: 600; text-align: right; }
+  input[type="range"] { width: 100%; accent-color: var(--ember); cursor: pointer; }
+  .scale { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); margin-top: 4px; }
+
+  /* Schmieden-Knopf */
+  .forge {
+    display: block; width: 100%;
+    font: inherit; font-size: 1.2rem; font-weight: 700;
+    color: #1b120a;
+    background: var(--ember);
+    border: none; border-radius: 14px; padding: 16px; cursor: pointer;
+    box-shadow: 0 8px 30px rgba(255,196,0,.35);
+    transition: transform .1s;
+    margin-bottom: 20px;
+  }
+  .forge:hover { transform: translateY(-1px); }
+  .forge:active { transform: translateY(1px) scale(.99); }
+
+  /* Ergebnis */
+  .result { min-height: 120px; }
+  .result-text { font-size: 1.15rem; margin: 0; white-space: pre-line; }
+  .placeholder { color: var(--muted); font-style: italic; }
+  .meter { margin-top: 20px; font-size: .9rem; color: var(--muted); }
+  .meter-bar { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .meter-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--ember), var(--gold)); transition: width .6s ease; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .btn {
+    font: inherit; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 16px; cursor: pointer;
+  }
+  .btn:hover { border-color: var(--gold); }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 30px; }
+  footer a { color: var(--gold); display: inline-block; margin-top: 8px; }
+
+  /* Visitenkarte */
+  .business-card { display: flex; align-items: center; gap: 22px; margin-top: 36px; }
+  .logo-slot {
+    flex: 0 0 96px; height: 96px;
+    display: grid; place-items: center;
+    border: 2px dashed var(--line); border-radius: 14px;
+    color: var(--muted); font-size: .8rem; text-align: center;
+    overflow: hidden;
+  }
+  .logo-slot img { width: 100%; height: 100%; object-fit: contain; }
+  .logo-slot img + span { display: none; }   /* Platzhalter verstecken, wenn ein Logo da ist */
+  .logo-slot:has(img) { border-style: solid; }
+  .bc-text p { margin: 0; }
+  .bc-kicker { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ember); font-weight: 700; }
+  .bc-name { font-size: 1.25rem; font-weight: 700; margin-top: 2px !important; }
+  .bc-company { color: var(--muted); }
+  .bc-links { margin-top: 8px !important; font-size: .95rem; }
+  .bc-links a { color: var(--gold); text-decoration: none; }
+  .bc-links a:hover { text-decoration: underline; }
+  .bc-links > span[aria-hidden] { color: var(--muted); margin: 0 6px; }
+  .bc-ph { opacity: .45; font-style: italic; }   /* Platzhalter, solange nichts eingetragen ist */
+
+  /* Bearbeiten-Bereich (nur lokal sichtbar) */
+  .bc-editor { border-style: dashed; }
+  .bc-hint { color: var(--muted); font-size: .85rem; margin: 8px 0 0; }
+  #bcForm { display: grid; gap: 12px; margin-top: 16px; }
+  #bcForm[hidden] { display: none; }
+  #bcForm label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }
+  #bcForm input {
+    font: inherit; font-weight: 400; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  #bcForm input:focus { outline: 2px solid var(--ember); border-color: var(--ember); }
+  .logo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .logo-row-label { font-weight: 600; font-size: .9rem; width: 100%; }
+  .logo-slot.clickable { cursor: pointer; }
+  .logo-slot.clickable:hover, .logo-slot.clickable:focus-visible { border-color: var(--ember); color: var(--text); outline: none; }
+  .btn-primary { background: var(--ember); border-color: var(--ember); color: #1b120a; font-weight: 700; }
+  @media (max-width: 520px) {
+    .business-card { flex-direction: column; text-align: center; }
+  }
+
+  /* Funken */
+  .spark {
+    position: fixed; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gold); pointer-events: none;
+    box-shadow: 0 0 8px var(--ember);
+    animation: fly .8s ease-out forwards;
+  }
+  @keyframes fly {
+    to { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+  }
+  .glow { animation: glow .6s ease; }
+  @keyframes glow {
+    from { box-shadow: 0 0 0 rgba(255,196,0,0); border-color: var(--ember); }
+    50%  { box-shadow: 0 0 40px rgba(255,196,0,.45); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spark { display: none; }
+    .glow { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="badge">Notfallgenerator fürs Handwerk</span>
+    <h1>Handwerkerschmiede</h1>
+    <p class="subtitle">Herrlich formulierte Antworten für unangenehme Momente auf der Baustelle und mit Kunden – frisch geschmiedet, das ganze Jahr über.</p>
+  </header>
+
+  <section class="card">
+    <p class="step">Schritt 1</p>
+    <h2>Was ist passiert?</h2>
+    <div class="chips" id="situations"></div>
+  </section>
+
+  <section class="card">
+    <p class="step">Schritt 2</p>
+    <h2>Wie soll die Ausrede klingen?</h2>
+
+    <div class="slider">
+      <div class="slider-head">
+        <label for="tone">Tonlage</label>
+        <span class="slider-value" id="toneValue"></span>
+      </div>
+      <input type="range" id="tone" min="0" max="2" step="1" value="0">
+      <div class="scale"><span>Hochprofessionell</span><span>Technisch</span><span>Brutal ehrlich mit Charme</span></div>
+    </div>
+
+    <div class="slider">
+      <div class="slider-head">
+        <label for="diplomacy">Diplomatie-Algorithmus</label>
+        <span class="slider-value" id="diplomacyValue"></span>
+      </div>
+      <input type="range" id="diplomacy" min="0" max="2" step="1" value="1">
+      <div class="scale"><span>Kurz &amp; knapp</span><span>Ausgewogen</span><span>Maximal diplomatisch</span></div>
+    </div>
+  </section>
+
+  <button class="forge" id="forge">🔨 Ausrede schmieden</button>
+
+  <section class="card result" id="resultCard" aria-live="polite">
+    <p class="step">Frisch aus der Werkstatt</p>
+    <p class="result-text placeholder" id="result">Wähle eine Situation, stell die Regler ein und drück auf „Ausrede schmieden“.</p>
+    <div class="meter" id="meter" hidden>
+      Glaubwürdigkeit: <span id="meterLabel"></span>
+      <div class="meter-bar"><div class="meter-fill" id="meterFill"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="copy" disabled>📋 Kopieren</button>
+      <button class="btn" id="again" disabled>🔁 Neu formulieren</button>
+    </div>
+  </section>
+
+  <!-- =============================================================
+       VISITENKARTE
+       Hier nichts ändern! Deine Angaben trägst du in der Datei
+       "meine-daten.js" ein – die Karte füllt sich dann von selbst.
+       ============================================================= -->
+  <section class="card business-card">
+    <div class="logo-slot" id="bcLogo">
+      <span>Dein Logo</span>
+    </div>
+    <div class="bc-text">
+      <p class="bc-kicker">Ein Gruß von</p>
+      <p class="bc-name" id="bcName"></p>
+      <p class="bc-company" id="bcCompany"></p>
+      <p class="bc-links" id="bcLinks"></p>
+    </div>
+  </section>
+
+  <!-- Bearbeiten-Bereich: erscheint NUR auf deinem eigenen Rechner,
+       nicht bei deinen Kunden, wenn die Seite online ist. -->
+  <section class="card bc-editor" id="bcEditor" hidden>
+    <button class="btn" id="bcEditOpen">✏️ Visitenkarte bearbeiten</button>
+    <p class="bc-hint">Nur für dich sichtbar – deine Kunden sehen diesen Knopf nicht.</p>
+
+    <form id="bcForm" hidden>
+      <div class="logo-row">
+        <span class="logo-row-label">Logo</span>
+        <button class="btn" type="button" id="bcLogoPick">🖼️ Logo auswählen</button>
+        <button class="btn" type="button" id="bcLogoRemove">Logo entfernen</button>
+        <input type="file" id="bcLogoInput" accept="image/*" hidden>
+      </div>
+      <label>Dein Name <input name="name" placeholder="z. B. Max Muster"></label>
+      <label>Firmenname <input name="firma" placeholder="z. B. Malerbetrieb Muster"></label>
+      <label>Tätigkeit <input name="taetigkeit" placeholder="z. B. Maler- und Lackierarbeiten"></label>
+      <label>Webseite <input name="webseite" placeholder="z. B. www.malerbetrieb-muster.de"></label>
+      <label>E-Mail <input name="email" type="email" placeholder="z. B. info@malerbetrieb-muster.de"></label>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">💾 Speichern</button>
+        <button class="btn" type="button" id="bcCancel">Abbrechen</button>
+      </div>
+      <p class="bc-hint" id="bcStatus"></p>
+    </form>
+  </section>
+
+  <footer>
+    Alle Ausreden sind frei erfunden. Nutzung auf eigene Gefahr – die Werkstatt übernimmt keine Haftung für hochgezogene Augenbrauen.
+    <br><a href="impressum.html">Impressum</a>
+  </footer>
+</main>
+
+<!-- Deine Angaben für die Visitenkarte (zum Ausfüllen) -->
+<script src="meine-daten.js"></script>
+
+<script>
+// =================================================================
+// VISITENKARTE: liest die Angaben aus meine-daten.js.
+// Leere Angaben zeigen einen blassen Platzhalter.
+// =================================================================
+const CARD = (typeof MEINE_DATEN !== "undefined") ? MEINE_DATEN : { logo: "logo.png" };
+
+function fillBusinessCard() {
+  const d = CARD;
+  const val = (k) => (d[k] || "").trim();
+  ["bcName", "bcCompany", "bcLinks"].forEach(id => { document.getElementById(id).innerHTML = ""; });
+  document.querySelectorAll("#bcLogo img").forEach(i => i.remove());
+
+  // Hilfsfunktion: Text oder Platzhalter einsetzen
+  function textOrPlaceholder(text, placeholder) {
+    const s = document.createElement("span");
+    s.textContent = text || placeholder;
+    if (!text) s.className = "bc-ph";
+    return s;
+  }
+
+  // Name
+  document.getElementById("bcName").appendChild(textOrPlaceholder(val("name"), "Dein Name"));
+
+  // Firma · Tätigkeit
+  const company = document.getElementById("bcCompany");
+  company.appendChild(textOrPlaceholder(val("firma"), "Dein Firmenname"));
+  company.append(" · ");
+  company.appendChild(textOrPlaceholder(val("taetigkeit"), "Deine Tätigkeit"));
+
+  // Webseite und E-Mail (als Link, sobald ausgefüllt)
+  const links = document.getElementById("bcLinks");
+  const web = val("webseite");
+  if (web) {
+    const a = document.createElement("a");
+    a.href = /^https?:\/\//.test(web) ? web : "https://" + web;
+    a.target = "_blank"; a.rel = "noopener";
+    a.textContent = web.replace(/^https?:\/\//, "");
+    links.appendChild(a);
+  } else {
+    links.appendChild(textOrPlaceholder("", "www.deine-webseite.de"));
+  }
+  const dot = document.createElement("span");
+  dot.textContent = "·"; dot.setAttribute("aria-hidden", "true");
+  links.appendChild(dot);
+  const mail = val("email");
+  if (mail) {
+    const a = document.createElement("a");
+    a.href = "mailto:" + mail;
+    a.textContent = mail;
+    links.appendChild(a);
+  } else {
+    links.appendChild(textOrPlaceholder("", "deine@e-mail.de"));
+  }
+
+  // Logo (falls die Datei nicht existiert, bleibt der Platzhalter stehen)
+  const logoFile = val("logo");
+  if (logoFile) {
+    const img = new Image();
+    img.alt = val("firma") ? "Logo " + val("firma") : "Logo";
+    img.onload = () => document.getElementById("bcLogo").prepend(img);
+    img.src = logoFile;
+  }
+}
+fillBusinessCard();
+
+// =================================================================
+// BEARBEITEN-MODUS: nur auf dem eigenen Rechner (nicht online)
+// =================================================================
+(function setupEditor() {
+  const isLocal = ["file:", "data:"].includes(location.protocol) ||
+                  ["localhost", "127.0.0.1"].includes(location.hostname);
+  if (!isLocal) return;
+
+  const editor = document.getElementById("bcEditor");
+  const form = document.getElementById("bcForm");
+  const openBtn = document.getElementById("bcEditOpen");
+  const status = document.getElementById("bcStatus");
+  const FIELDS = ["name", "firma", "taetigkeit", "webseite", "email"];
+  editor.hidden = false;
+
+  openBtn.addEventListener("click", () => {
+    FIELDS.forEach(f => { form.elements[f].value = CARD[f] || ""; });
+    status.textContent = "";
+    form.hidden = false;
+    openBtn.hidden = true;
+    form.elements.name.focus();
+  });
+
+  document.getElementById("bcCancel").addEventListener("click", () => {
+    form.hidden = true;
+    openBtn.hidden = false;
+  });
+
+  // ---------- Logo auswählen ----------
+  const logoSlot = document.getElementById("bcLogo");
+  const logoInput = document.getElementById("bcLogoInput");
+
+  // Das Logo-Feld der Karte wird (nur bei dir) anklickbar
+  logoSlot.classList.add("clickable");
+  logoSlot.tabIndex = 0;
+  logoSlot.title = "Klicken, um dein Logo auszuwählen";
+  logoSlot.querySelector("span").textContent = "Dein Logo – hier klicken";
+  function pickLogo() {
+    if (form.hidden) openBtn.click();   // Formular öffnen, damit man danach speichern kann
+    logoInput.click();
+  }
+  logoSlot.addEventListener("click", pickLogo);
+  logoSlot.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickLogo(); } });
+  document.getElementById("bcLogoPick").addEventListener("click", () => logoInput.click());
+
+  document.getElementById("bcLogoRemove").addEventListener("click", () => {
+    CARD.logo = "";
+    fillBusinessCard();
+    status.textContent = "Logo entfernt. Zum dauerhaften Übernehmen auf „Speichern“ klicken.";
+  });
+
+  // Bild einlesen, auf handliche Größe verkleinern und direkt in die Karte setzen.
+  // Das Bild wird als Text (sog. Data-URL) mit in meine-daten.js gespeichert –
+  // so ist alles in einer Datei, und es muss nichts extra kopiert werden.
+  logoInput.addEventListener("change", () => {
+    const file = logoInput.files[0];
+    logoInput.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      status.textContent = "Das ist leider kein Bild. Bitte eine PNG-, JPG- oder SVG-Datei wählen.";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 400;   // maximale Kantenlänge in Pixeln – reicht für die Karte locker
+        const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale) || MAX;
+        canvas.height = Math.round(img.height * scale) || MAX;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        CARD.logo = canvas.toDataURL("image/png");   // PNG behält durchsichtige Hintergründe
+        fillBusinessCard();
+        status.textContent = "🖼️ Logo übernommen! Zum dauerhaften Speichern unten auf „Speichern“ klicken.";
+      };
+      img.onerror = () => { status.textContent = "Das Bild konnte nicht gelesen werden. Bitte ein anderes versuchen."; };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Erzeugt den Inhalt der Datei meine-daten.js mit den neuen Angaben
+  function buildFile() {
+    const q = (v) => JSON.stringify((v || "").trim());
+    return `// =====================================================================
+//   DEINE ANGABEN FÜR DIE VISITENKARTE
+//
+//   Am einfachsten: Seite öffnen, unten auf „Visitenkarte bearbeiten“
+//   klicken, Angaben eintippen, Logo auswählen und speichern.
+//
+//   Oder direkt hier: Text zwischen die Anführungszeichen "" schreiben.
+//   Leer lassen ("")  =  auf der Seite steht weiter der Platzhalter.
+// =====================================================================
+
+const MEINE_DATEN = {
+
+  name:       ${q(CARD.name)},
+  firma:      ${q(CARD.firma)},
+  taetigkeit: ${q(CARD.taetigkeit)},
+  webseite:   ${q(CARD.webseite)},
+  email:      ${q(CARD.email)},
+
+  // Logo: entweder ein Dateiname im Ordner (z. B. "logo.png")
+  // oder ein über „Logo auswählen“ eingebettetes Bild (langer Text).
+  logo:       ${q(CARD.logo)},
+
+};
+`;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    FIELDS.forEach(f => { CARD[f] = form.elements[f].value.trim(); });
+    fillBusinessCard();                       // Karte sofort aktualisieren
+    const content = buildFile();
+
+    try {
+      if ("showSaveFilePicker" in window) {
+        // Moderne Browser (Edge, Chrome): Datei direkt im Ordner überschreiben
+        const handle = await window.showSaveFilePicker({
+          suggestedName: "meine-daten.js",
+          types: [{ description: "Visitenkarten-Daten", accept: { "text/javascript": [".js"] } }],
+        });
+        const w = await handle.createWritable();
+        await w.write(content);
+        await w.close();
+        status.textContent = "✅ Gespeichert! Deine Angaben stehen jetzt dauerhaft in meine-daten.js.";
+      } else {
+        // Andere Browser: Datei herunterladen
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([content], { type: "text/javascript" }));
+        a.download = "meine-daten.js";
+        a.click();
+        status.textContent = "⬇️ Die Datei meine-daten.js wurde heruntergeladen. Verschiebe sie in den Ordner Handwerkerschmiede und ersetze die alte Datei.";
+      }
+      form.hidden = true;
+      openBtn.hidden = false;
+      status.parentElement === form && editor.appendChild(status);
+    } catch (err) {
+      if (err.name === "AbortError") {
+        status.textContent = "Speichern abgebrochen. Die Karte zeigt deine Angaben, sie sind aber noch nicht dauerhaft gespeichert.";
+      } else {
+        status.textContent = "Speichern hat nicht geklappt: " + err.message;
+      }
+    }
+  });
+})();
+
+// =================================================================
+// TEIL 1: DIE TEXTBAUSTEINE
+// Jede Ausrede = Einleitung + Kern + Schluss (+ manchmal ein PS).
+// Bei jedem Bauteil gibt es mehrere Varianten, aus denen zufällig
+// gewählt wird. Neue Sätze kannst du einfach in die Listen schreiben.
+// Reihenfolge der Tonlagen immer: [hochprofessionell, technisch, ehrlich]
+// =================================================================
+
+// ---------- Die Handwerk-Situationen ----------
+const SITUATIONS = {
+      "🚐 Termin beim Kunden verpasst": [
+        ["Aufgrund eines unvorhergesehenen Notfalleinsatzes konnte ich den vereinbarten Termin leider nicht wahrnehmen.",
+         "Ein vorheriger Auftrag hat mehr Zeit in Anspruch genommen als geplant – dafür möchte ich mich entschuldigen.",
+         "Ich bitte um Entschuldigung, dass ich den Termin nicht einhalten konnte, und schlage Ihnen gern einen neuen vor."],
+        ["Mein Navi hat mich zielsicher in eine Straße gleichen Namens geführt – zwei Orte weiter.",
+         "Die Termin-App hat sich nach einem Update mit meinem Kalender zerstritten und Ihren Termin einfach gelöscht.",
+         "Beim vorherigen Kunden hat sich ein Wasserrohr als deutlich älter herausgestellt als das Haus selbst."],
+        ["Ich hatte den Termin im Kopf. Leider nicht im Kalender. Und mein Kopf hat mich nicht erinnert.",
+         "Ich stand nicht vor Ihrer Tür. Das ist die traurige Wahrheit. Die gute Nachricht: Ich komme.",
+         "Ich war bei einem Kunden, der mir „nur ganz kurz“ noch etwas zeigen wollte. Es war nicht kurz."],
+      ],
+      "⏰ Zu spät auf der Baustelle": [
+        ["Aufgrund eines erhöhten Verkehrsaufkommens habe ich mich leider verspätet.",
+         "Ein vorheriger Einsatz hat länger gedauert als geplant, weshalb ich etwas später eintreffe.",
+         "Bitte entschuldigen Sie die Verspätung – ich bin nun vor Ort und voll für Sie da."],
+        ["Das Navi hat mich über eine Baustellenumleitung geschickt – ironischerweise zu einer anderen Baustelle.",
+         "Der Transporter hat morgens eine Warnleuchte gezeigt, die ich erst im Handbuch nachschlagen musste.",
+         "Die Verkehrs-App hat den Stau gemeldet, als ich schon mittendrin stand."],
+        ["Der Wecker hat geklingelt. Ich habe ihn nur sehr überzeugend ignoriert.",
+         "Beim Bäcker war eine Schlange. Ich hätte nicht anstehen müssen. Ich bin trotzdem angestanden.",
+         "Ich bin zu spät. Dafür bin ich jetzt wach und hochmotiviert."],
+      ],
+      "📦 Material fehlt": [
+        ["Ein Teil des Materials befindet sich noch in der Lieferung; ich habe den Großhändler bereits um schnellstmögliche Zustellung gebeten.",
+         "Aufgrund von Lieferengpässen verzögert sich die Bereitstellung einzelner Bauteile.",
+         "Das benötigte Material ist bestellt und wird mit Priorität geliefert."],
+        ["Laut Sendungsverfolgung ist die Lieferung seit zwei Tagen „in Zustellung“ – vermutlich macht sie gerade eine Rundreise durchs Bundesland.",
+         "Das Bestellsystem des Großhändlers hat Ihre Fliesen als „verfügbar“ angezeigt. Das Lager sieht das anders.",
+         "Die Artikelnummer hatte einen Zahlendreher – jetzt habe ich 40 Meter vom falschen Rohr."],
+        ["Ich habe das Material bestellt. Glaube ich. Ich prüfe das gerade sehr gründlich.",
+         "Das Material ist nicht da – und ich bin darüber ungefähr so begeistert wie Sie.",
+         "Ich stand im Baumarkt vor dem Regal, und das Einzige, was fehlte, war genau das, was ich brauchte."],
+      ],
+      "🛠️ Auftrag noch nicht fertig": [
+        ["Damit Sie ein dauerhaft einwandfreies Ergebnis erhalten, nehme ich mir für die letzten Arbeitsschritte etwas mehr Zeit.",
+         "Die Arbeiten befinden sich in der Endphase und werden zeitnah abgeschlossen.",
+         "Bei der Ausführung haben sich Details gezeigt, die ich sorgfältig lösen möchte – das verlängert die Bauzeit geringfügig."],
+        ["Der Estrich braucht noch Trocknungszeit – Physik lässt sich leider nicht beschleunigen, auch nicht mit Föhn.",
+         "Beim Öffnen der Wand kam eine Leitung zum Vorschein, die in keinem Plan verzeichnet war.",
+         "Die Farbe deckt laut Hersteller in einem Anstrich. Wir sind jetzt beim dritten."],
+        ["Es ist noch nicht fertig. Aber man sieht schon sehr deutlich, dass es mal fertig wird.",
+         "Ich habe mich verschätzt. Handwerker-Minuten sind eben etwas länger als normale.",
+         "Fast fertig. Und „fast“ ist im Handwerk ein dehnbarer Begriff."],
+      ],
+      "📄 Angebot nicht geschickt": [
+        ["Ich kalkuliere Ihr Angebot derzeit sorgfältig, um Ihnen einen verlässlichen Preis nennen zu können.",
+         "Da einige Materialpreise aktuell schwanken, prüfe ich die Kalkulation noch einmal, damit Sie keine Überraschungen erleben.",
+         "Ihr Angebot ist in Arbeit und wird Ihnen in Kürze zugehen."],
+        ["Mein Großhändler hat seine Preise im System aktualisiert – und dabei vorübergehend alle Preise ausgeblendet.",
+         "Die Kalkulationssoftware hat nach einem Update beschlossen, mit uralten Preisen zu rechnen. Das wollte ich Ihnen nicht antun.",
+         "Das Angebot war fertig, aber der Drucker verlangt seit Tagen nach Magenta – für ein Schwarz-Weiß-Dokument."],
+        ["Ihr Angebot liegt auf meinem Schreibtisch. Unter einem Stapel anderer Angebote. Ich grabe es gerade aus.",
+         "Ich bin Handwerker, kein Schreibtischmensch. Das Angebot ist der Teil, den ich am liebsten vor mir herschiebe.",
+         "Ich habe abends lieber Ihr Projekt im Kopf geplant, als das Angebot dafür zu schreiben."],
+      ],
+      "🧾 Rechnung nicht geschrieben": [
+        ["Ihre Rechnung wird derzeit erstellt und Ihnen in den nächsten Tagen zugestellt.",
+         "Um Ihnen eine vollständige und korrekte Abrechnung zu übermitteln, gleiche ich noch die letzten Positionen ab.",
+         "Die Schlussrechnung befindet sich in der Endprüfung."],
+        ["Das Buchhaltungsprogramm hat ein Pflicht-Update eingespielt und lässt mich erst wieder Rechnungen schreiben, wenn ich 47 neue Hinweise bestätigt habe.",
+         "Die E-Rechnung wurde erstellt, aber das Format wollte sich von keinem Programm öffnen lassen – auch nicht von meinem.",
+         "Das System hat bei der Rechnungsnummer plötzlich wieder bei 1 angefangen – das musste ich erst geraderücken."],
+        ["Ich habe die Arbeit lieber gemacht als abgerechnet. Das ist mein größter Fehler – und Ihr kleiner Vorteil.",
+         "Die Rechnung kommt noch. Ich weiß, normalerweise erinnert man die Kunden daran und nicht umgekehrt.",
+         "Papierkram und ich sind keine Freunde. Wir arbeiten aber an unserer Beziehung."],
+      ],
+      "📞 Rückruf vergessen": [
+        ["Bitte entschuldigen Sie, dass mein Rückruf auf sich warten ließ – ich melde mich hiermit verbindlich.",
+         "Ihr Anliegen ist bei mir angekommen; ich war leider durchgehend im Einsatz.",
+         "Ich habe Ihre Nachricht erhalten und möchte Ihnen nun ausführlich antworten."],
+        ["Die Mailbox hat Ihre Nachricht aufgenommen, aber den Teil mit der Rückrufnummer im Baulärm verschluckt.",
+         "Mein Diensthandy und mein Privathandy haben sich die Anrufe geteilt – leider ohne mich zu informieren.",
+         "Ich hatte Bauschaum an den Händen, und der Touchscreen hat ab diesem Moment jede Zusammenarbeit verweigert."],
+        ["Ich habe den Zettel mit Ihrer Nummer in die Arbeitshose gesteckt. Die Arbeitshose war in der Waschmaschine.",
+         "Ich wollte zurückrufen. Wirklich. Dann kam der nächste Auftrag – und dann der übernächste.",
+         "Ich habe Ihren Anruf gesehen, „mach ich nachher“ gedacht und „nachher“ dann etwas großzügig ausgelegt."],
+      ],
+      "📧 Mail übersehen": [
+        ["Ihre E-Mail ist während meiner Außeneinsätze leider untergegangen.",
+         "Da ich tagsüber auf Baustellen bin, bearbeite ich E-Mails gesammelt – Ihre Nachricht erhält nun meine volle Aufmerksamkeit.",
+         "Bitte entschuldigen Sie die späte Antwort auf Ihre E-Mail."],
+        ["Mein Postfach auf dem Handy synchronisiert nur im WLAN – und auf der Baustelle gibt es höchstens Funklöcher.",
+         "Ihre Mail ist im Spam gelandet, weil sie das Wort „Angebot“ enthielt. Das hat der Filter persönlich genommen.",
+         "Das Tablet im Transporter hat sich nach einem Update abgemeldet und wollte ein Passwort, das ich seit Jahren nicht mehr benutzt habe."],
+        ["Ich bin Handwerker. Mein Postfach sehe ich ungefähr so oft wie meine Steuerunterlagen.",
+         "Ihre Mail habe ich gelesen – auf der Leiter, mit einer Hand. Antworten ging nicht mehr.",
+         "Ich habe sie gesehen und gedacht: Das beantworte ich heute Abend. Heute Abend war ich dann zu müde."],
+      ],
+      "📸 Foto per Messenger nicht beantwortet": [
+        ["Ich habe Ihre Fotos erhalten und mir die Situation sorgfältig angesehen, um Ihnen eine fundierte Einschätzung zu geben.",
+         "Vielen Dank für die Bilder – ich wollte Ihnen erst antworten, wenn ich eine verlässliche Lösung parat habe.",
+         "Ihre Nachricht mit den Fotos ist bei mir angekommen; meine Einschätzung folgt hiermit."],
+        ["Ihre Fotos waren so hoch aufgelöst, dass mein Handy auf der Baustelle beim Laden kapituliert hat.",
+         "Die Bilder wurden automatisch in meine Galerie gespeichert – und liegen dort jetzt zwischen 3.000 Baustellenfotos.",
+         "Die Bilder kamen ohne Erklärung an – ich musste erst herausfinden, ob das ein Wasserfleck oder ein Schatten ist."],
+        ["Ich habe Ihre Fotos gesehen, lange darauf gestarrt und gehofft, dass sich das Problem von allein löst. Hat es nicht.",
+         "Zwei blaue Haken, keine Antwort – ich weiß. Das war ich. Es tut mir leid.",
+         "Das Foto sah so kompliziert aus, dass ich mich erst einmal setzen musste."],
+      ],
+      "🔧 Werkzeug vergessen": [
+        ["Für einen fachgerechten Abschluss benötige ich ein Spezialwerkzeug, das ich umgehend besorge.",
+         "Ein benötigtes Werkzeug befindet sich derzeit auf einer anderen Baustelle; ich hole es schnellstmöglich.",
+         "Um die Arbeit in gewohnter Qualität zu erledigen, muss ich noch kurz das passende Werkzeug holen."],
+        ["Mein Akkuschrauber hat den Ladevorgang über Nacht abgebrochen – der Ersatzakku lag friedlich daneben, ebenfalls leer.",
+         "Laut Werkzeug-App ist die Bohrmaschine in der Werkstatt. Die Werkstatt meint, sie ist bei mir.",
+         "Der Laser-Entfernungsmesser zeigt nur noch „Err“ an. Ich nehme das als persönliche Meinung."],
+        ["Ich habe das Werkzeug vergessen. Den Kaffee übrigens nicht.",
+         "Mein Werkzeugkoffer war gepackt. Er stand nur leider noch in der Werkstatt.",
+         "Ich habe genau das eine Werkzeug nicht dabei, das ich heute brauche. Alle anderen 200 schon."],
+      ],
+      "⭐ Online-Bewertung nicht beantwortet": [
+        ["Vielen Dank für Ihre Bewertung – ich habe mir Ihre Rückmeldung in Ruhe angesehen.",
+         "Bitte entschuldigen Sie, dass meine Antwort auf Ihre Bewertung etwas gedauert hat.",
+         "Ihr Feedback ist mir wichtig, deshalb wollte ich mir für die Antwort Zeit nehmen."],
+        ["Die Benachrichtigung über Ihre Bewertung landete in einem Postfach, das ich seit der Firmengründung nicht mehr geöffnet habe.",
+         "Ich habe sogar geantwortet – die App hat die Antwort aber nur als Entwurf gespeichert.",
+         "Das Bewertungsportal wollte vor dem Antworten eine Bestätigung per Postkarte. Die ist wohl noch unterwegs."],
+        ["Ich habe mich über Ihre Bewertung so gefreut, dass ich vergessen habe zu antworten.",
+         "Ich wusste nicht einmal, dass man auf Bewertungen antworten kann. Jetzt weiß ich es.",
+         "Ich habe Ihre Bewertung meiner Familie vorgelesen. Mehrmals. Geantwortet habe ich leider nie."],
+      ],
+      "🔋 Handy-Akku leer": [
+        ["Mein Mobiltelefon war während des Einsatzes leider nicht einsatzbereit, daher melde ich mich erst jetzt.",
+         "Aufgrund eines technischen Ausfalls war ich vorübergehend nicht erreichbar.",
+         "Ich war im Einsatz und mein Diensthandy leider ohne Strom – ich melde mich hiermit umgehend zurück."],
+        ["Das Ladekabel im Transporter hat einen Wackelkontakt – es lädt nur, wenn man über Kopfsteinpflaster fährt.",
+         "Bei Minusgraden auf der Baustelle verliert der Akku schneller Energie als ich Motivation.",
+         "Das Handy hat den ganzen Tag im Keller nach Netz gesucht und sich dabei selbst erschöpft."],
+        ["Mein Handy-Akku war leer. Meiner übrigens auch.",
+         "Ich hatte das Ladekabel dabei. Nur keine Steckdose. Oder die Steckdose, aber nicht das Kabel.",
+         "Das Handy lag zum Laden im Transporter. Der Transporter war aus."],
+      ],
+};
+
+// ---------- Einleitungen: OPENERS[tonlage][diplomatie] = Liste ----------
+const OPENERS = [
+  [ // hochprofessionell
+    ["", "Kurz zur Info:", "Zur Einordnung:", "Ein kurzer Hinweis:"],
+    ["Vielen Dank für Ihre Geduld.", "Danke für Ihre Nachricht – und für Ihr Verständnis.",
+     "Ich hoffe, es geht Ihnen gut.", "Gern gebe ich Ihnen eine kurze Rückmeldung."],
+    ["Zunächst möchte ich mich ausdrücklich für Ihr Verständnis und Ihre Geduld bedanken.",
+     "Ich schätze unsere Zusammenarbeit sehr und möchte Ihnen daher offen erläutern, was geschehen ist.",
+     "Als Ihrem Handwerksbetrieb ist mir Zuverlässigkeit besonders wichtig – umso mehr möchte ich Ihnen erklären, was passiert ist.",
+     "Bevor ich zur Sache komme: Vielen Dank, dass Sie so geduldig mit mir sind."],
+  ],
+  [ // technisch
+    ["Lagebericht:", "Baustellenmeldung:", "Kurzdiagnose:", "Werkstattbericht:"],
+    ["Kurzes Update von der Baustelle:", "Hier die Analyse aus der Werkstatt:",
+     "Nach gründlicher Fehlersuche kann ich Folgendes berichten:", "Ein kurzer Blick ins Bautagebuch:"],
+    ["Herzlichen Dank für Ihre Nachsicht – hier eine kurze fachliche Einordnung:",
+     "Ich danke Ihnen für Ihre Geduld und möchte Ihnen die Ursache nachvollziehbar darlegen:",
+     "Mit Dank für Ihr Verständnis übermittle ich Ihnen den vollständigen Störungsbericht:",
+     "Vorab ein herzliches Dankeschön – die Technik hatte leider eigene Pläne:"],
+  ],
+  [ // brutal ehrlich mit Charme
+    ["Ich sag’s, wie es ist:", "Kurz und schmerzlos:", "Ohne Umschweife:", "Klartext vom Bau:"],
+    ["Ich will ehrlich sein:", "Ganz unter uns:", "Ich könnte jetzt etwas erfinden – aber ehrlich gesagt:", "Hand aufs Herz:"],
+    ["Sie verdienen Ehrlichkeit, und die bekommen Sie – mit einer Prise Charme:",
+     "Ich habe kurz überlegt, Ihnen eine elegante Ausrede zu präsentieren. Dann habe ich mich für die Wahrheit entschieden:",
+     "Handwerk hat goldenen Boden – und Ehrlichkeit auch. Deshalb:",
+     "Es gibt Momente, da hilft nur Ehrlichkeit. Das ist so einer:"],
+  ],
+];
+
+// ---------- Schlusssätze: CLOSERS[tonlage][diplomatie] = Liste ----------
+const CLOSERS = [
+  [ // hochprofessionell
+    ["Ich kümmere mich darum.", "Wird umgehend erledigt.", "Sie hören heute noch von mir.", "Ist bereits in Arbeit."],
+    ["Ich melde mich zeitnah mit allem Nötigen.", "Sie erhalten bis morgen eine verbindliche Rückmeldung.",
+     "Ihr Auftrag steht jetzt ganz oben auf meiner Liste.", "Vielen Dank für Ihr Verständnis – ich bleibe dran."],
+    ["Für Rückfragen stehe ich Ihnen selbstverständlich jederzeit zur Verfügung und bedanke mich für Ihr Vertrauen.",
+     "Ich danke Ihnen für Ihr Verständnis und versichere Ihnen, dass dies eine Ausnahme bleibt.",
+     "Seien Sie versichert, dass ich Ihren Auftrag mit höchster Priorität behandle. Mit freundlichen Grüßen aus der Werkstatt.",
+     "Ich freue mich darauf, Ihr Projekt in gewohnter Qualität für Sie abzuschließen."],
+  ],
+  [ // technisch
+    ["Problem behoben.", "Läuft wieder.", "Alles im Lot.", "Fehler beseitigt."],
+    ["Alles ist wieder im Lot – ich melde mich in Kürze.", "Der Schaden ist behoben, es geht weiter.",
+     "Die Wasserwaage zeigt wieder gerade – Sie hören gleich von mir.", "Werkzeug geladen, Transporter getankt – ich bin wieder einsatzbereit."],
+    ["Die Ursache ist gefunden, das Problem behoben, und ich bin ab sofort wieder voll einsatzbereit. Danke für Ihre Geduld.",
+     "Ich habe meine Abläufe vorsorglich nachjustiert, damit das nicht wieder vorkommt. Vielen Dank für Ihr Verständnis.",
+     "Alle Systeme laufen wieder rund – vom Akkuschrauber bis zum Kalender. Danke für Ihre Nachsicht.",
+     "Die Störung ist offiziell beendet – ab sofort wieder volle Leistung. Danke, dass Sie so verständnisvoll waren."],
+  ],
+  [ // brutal ehrlich mit Charme
+    ["Kommt sofort.", "Ich mach’s jetzt.", "Läuft.", "Bin dran."],
+    ["Ab jetzt bin ich wieder voll dabei – versprochen.", "Ich ziehe es jetzt durch. Wirklich.",
+     "Neuer Tag, neues Glück – diesmal klappt’s.", "Das bekommen Sie jetzt, und zwar zügig."],
+    ["Ich gelobe Besserung, mindestens bis zum nächsten Auftrag. Danke, dass Sie mich trotzdem weiterempfehlen.",
+     "Mein guter Vorsatz steht fest: weniger Ausreden, mehr Ergebnisse. Fangen wir gleich damit an.",
+     "Ich hoffe, Sie können darüber schmunzeln – ich arbeite jedenfalls schon mit Hochdruck daran.",
+     "Danke für Ihre Geduld. Beim nächsten Mal bringe ich Brötchen mit."],
+  ],
+];
+
+// ---------- Gelegentliches PS (nicht bei „kurz & knapp“) ----------
+const PS = [
+  ["PS: Ich habe mir fest vorgenommen, solche Situationen künftig zu vermeiden.",
+   "PS: Ihre Geduld weiß ich sehr zu schätzen.",
+   "PS: Ich wünsche Ihnen einen schönen und erfolgreichen Tag."],
+  ["PS: Mein Werkzeug und ich hatten inzwischen ein klärendes Gespräch.",
+   "PS: Der Transporter bekommt ab sofort einen eigenen Terminkalender.",
+   "PS: Ein Update meiner Arbeitsabläufe ist bereits eingeplant."],
+  ["PS: Den Kaffee beim nächsten Termin bringe ich mit.",
+   "PS: Diese Nachricht wurde in der Handwerkerschmiede geschmiedet. Ehrlicher geht’s nicht.",
+   "PS: Ich gebe zu, ich habe beim Schreiben ein bisschen gegrinst."],
+];
+
+// ---------- Glaubwürdigkeit (nur zum Spaß) ----------
+const CREDIBILITY = [
+  { min: 85, max: 97, labels: ["Sehr hoch – klingt nach Meisterbrief", "Seriös wie ein Bauvertrag", "Da fragt keiner nach"] },
+  { min: 45, max: 75, labels: ["Mittel – solange niemand nachmisst", "Technisch plausibel, handwerklich fraglich", "Hält, solange keiner in den Transporter schaut"] },
+  { min: 98, max: 100, labels: ["Unschlagbar – Ehrlichkeit ist nicht zu widerlegen", "Entwaffnend", "Mehr Wahrheit geht nicht"] },
+];
+
+const TONES = ["Hochprofessionell", "Technisch", "Brutal ehrlich mit Charme"];
+const DIPLOMACY = ["Kurz & knapp", "Ausgewogen", "Maximal diplomatisch"];
+
+// =================================================================
+// TEIL 2: DIE LOGIK
+// =================================================================
+const $ = (id) => document.getElementById(id);
+let currentSituation = Object.keys(SITUATIONS)[0];
+let lastText = "";
+
+// Merkt sich, was zuletzt aus jeder Liste gewählt wurde,
+// damit nicht zweimal hintereinander derselbe Satz kommt.
+const lastPick = {};
+function pick(list, key) {
+  if (list.length === 1) return list[0];
+  let i;
+  do { i = Math.floor(Math.random() * list.length); } while (i === lastPick[key]);
+  lastPick[key] = i;
+  return list[i];
+}
+
+// Knöpfe für eine Auswahl aufbauen
+function buildChips(container, items, isActive, onSelect) {
+  container.innerHTML = "";
+  items.forEach(({ value, label }) => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = label;
+    b.setAttribute("aria-pressed", isActive(value) ? "true" : "false");
+    b.addEventListener("click", () => {
+      container.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      onSelect(value);
+    });
+    container.appendChild(b);
+  });
+}
+
+buildChips($("situations"),
+  Object.keys(SITUATIONS).map(s => ({ value: s, label: s })),
+  v => v === currentSituation,
+  v => { currentSituation = v; });
+
+// Regler-Anzeige aktualisieren
+function updateLabels() {
+  $("toneValue").textContent = TONES[$("tone").value];
+  $("diplomacyValue").textContent = DIPLOMACY[$("diplomacy").value];
+}
+$("tone").addEventListener("input", updateLabels);
+$("diplomacy").addEventListener("input", updateLabels);
+updateLabels();
+
+// Die eigentliche Ausrede zusammensetzen
+function forgeExcuse() {
+  const tone = Number($("tone").value);
+  const dip = Number($("diplomacy").value);
+  const core = SITUATIONS[currentSituation][tone];
+
+  let text;
+  let tries = 0;
+  do {
+    const parts = [
+      pick(OPENERS[tone][dip], `o${tone}${dip}`),
+      pick(core, `c${currentSituation}${tone}`),
+      pick(CLOSERS[tone][dip], `s${tone}${dip}`),
+    ].filter(Boolean);
+    text = parts.join(" ");
+    // Bei „ausgewogen“ und „diplomatisch“ kommt manchmal ein PS dazu
+    if (dip > 0 && Math.random() < 0.35) text += "\n\n" + pick(PS[tone], `p${tone}`);
+    tries++;
+  } while (text === lastText && tries < 10);
+  lastText = text;
+
+  const result = $("result");
+  result.textContent = text;
+  result.classList.remove("placeholder");
+
+  const cred = CREDIBILITY[tone];
+  const value = cred.min + Math.floor(Math.random() * (cred.max - cred.min + 1));
+  $("meter").hidden = false;
+  $("meterLabel").textContent = `${value} % – ${pick(cred.labels, `m${tone}`)}`;
+  $("meterFill").style.width = "0";
+  requestAnimationFrame(() => requestAnimationFrame(() => { $("meterFill").style.width = value + "%"; }));
+
+  $("copy").disabled = false;
+  $("again").disabled = false;
+  $("copy").textContent = "📋 Kopieren";
+
+  const card = $("resultCard");
+  card.classList.remove("glow"); void card.offsetWidth; card.classList.add("glow");
+  sparks();
+}
+
+// Funkenflug beim Schmieden
+function sparks() {
+  const r = $("forge").getBoundingClientRect();
+  for (let i = 0; i < 24; i++) {
+    const s = document.createElement("span");
+    s.className = "spark";
+    s.style.left = (r.left + r.width / 2) + "px";
+    s.style.top = (r.top + r.height / 2) + "px";
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 60 + Math.random() * 120;
+    s.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+    s.style.setProperty("--dy", Math.sin(angle) * dist - 40 + "px");
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 900);
+  }
+}
+
+$("forge").addEventListener("click", forgeExcuse);
+$("again").addEventListener("click", forgeExcuse);
+
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("result").textContent);
+    $("copy").textContent = "✅ Kopiert!";
+  } catch {
+    $("copy").textContent = "Bitte Text markieren und kopieren";
+  }
+});
+</script>
+</body>
+</html>
